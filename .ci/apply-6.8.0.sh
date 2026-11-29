@@ -26,7 +26,7 @@ object FocusModeStore {
     const val CUSTOM_KEY = "focus_custom_label"
 
     fun normalizeCustomName(value: String): String =
-        value.trim().replace(Regex("\\s+"), " ").take(24)
+        value.trim().replace(Regex("\\\\s+"), " ").take(24)
 
     fun label(mode: String, customName: String): String = when (mode) {
         "work" -> "Работа"
