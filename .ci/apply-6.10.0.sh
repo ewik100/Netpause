@@ -219,25 +219,26 @@ s = s.replace("setStroke(dp(1), Color.argb(190, 75, 215, 235))",
 # Floating panel surface and stroke.
 s = s.replace("intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))",
               "intArrayOf(themeSurfaceStart(), themeSurfaceEnd())", 1)
-# Apply the selected theme border to the floating panel without deleting surrounding code.
+# Apply the selected theme border without damaging surrounding Kotlin lines.
 panel_pos = s.find("private fun openPanel()")
 panel_end = s.find("private fun makeActionButton", panel_pos)
 if panel_pos < 0 or panel_end < 0:
     raise SystemExit("Missing floating panel block")
 panel_chunk = s[panel_pos:panel_end]
-stroke_pos = panel_chunk.find("setStroke(dp(1),")
-if stroke_pos < 0:
+panel_lines = panel_chunk.splitlines(keepends=True)
+stroke_line = -1
+for index, line in enumerate(panel_lines):
+    if "setStroke(dp(1)," in line:
+        stroke_line = index
+        indent = line[:len(line) - len(line.lstrip())]
+        ending = chr(10) if line.endswith(chr(10)) else ""
+        panel_lines[index] = indent + "setStroke(dp(1), themeStroke())" + ending
+        break
+if stroke_line < 0:
     raise SystemExit("Missing floating panel border declaration")
-line_start = panel_chunk.rfind("\\n", 0, stroke_pos) + 1
-line_end = panel_chunk.find("\\n", stroke_pos)
-if line_end < 0:
-    line_end = len(panel_chunk)
-indent = panel_chunk[line_start:stroke_pos]
-panel_chunk = panel_chunk[:line_start] + indent + "setStroke(dp(1), themeStroke())" + panel_chunk[line_end:]
+panel_chunk = "".join(panel_lines)
 s = s[:panel_pos] + panel_chunk + s[panel_end:]
 
-# Replace the earlier four-mode prototype with the exact five quick-launch choices
-# from the main screen plus a custom mode. This section is always shown in the panel.
 # Replace the earlier focus prototype if present, then place the full selector
 # between duration presets and the Start button (matching the main quick-launch order).
 open_index = s.find("private fun openPanel()")
