@@ -217,15 +217,20 @@ s = s.replace("setStroke(dp(1), Color.argb(190, 75, 215, 235))",
 # Floating panel surface and stroke.
 s = s.replace("intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))",
               "intArrayOf(themeSurfaceStart(), themeSurfaceEnd())", 1)
-# This occurrence is the floating panel's outline immediately after its surface.
+# Apply the selected theme border to the floating panel without relying on whitespace.
 panel_pos = s.find("private fun openPanel()")
-stroke_pos = s.find("setStroke(dp(1), Color.rgb(65, 105, 165))", panel_pos)
+panel_end = s.find("private fun makeActionButton", panel_pos)
+if panel_pos < 0 or panel_end < 0:
+    raise SystemExit("Missing floating panel block")
+panel_chunk = s[panel_pos:panel_end]
+stroke_pos = panel_chunk.find("setStroke(dp(1),")
 if stroke_pos < 0:
-    raise SystemExit("Missing floating panel outline")
-s = s[:stroke_pos] + s[stroke_pos:].replace(
-    "setStroke(dp(1), Color.rgb(65, 105, 165))",
-    "setStroke(dp(1), themeStroke())", 1
-)
+    raise SystemExit("Missing floating panel border declaration")
+stroke_end = panel_chunk.find("))", stroke_pos)
+if stroke_end < 0:
+    raise SystemExit("Malformed floating panel border declaration")
+panel_chunk = panel_chunk[:stroke_pos] + "setStroke(dp(1), themeStroke())" + panel_chunk[stroke_end + 2:]
+s = s[:panel_pos] + panel_chunk + s[panel_end:]
 
 # Replace the earlier four-mode prototype with the exact five quick-launch choices
 # from the main screen plus a custom mode. This section is always shown in the panel.
