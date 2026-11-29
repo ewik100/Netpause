@@ -74,8 +74,11 @@ once(main, old_panel, new_panel, "theme-aware panel background")
 
 # Add a short animated brand intro on every fresh app launch. "Фокус" uses a light face.
 s = main.read_text(encoding="utf-8")
-once(main, "import android.widget.EditText\\n",
-     "import android.widget.EditText\\nimport android.widget.FrameLayout\\n", "FrameLayout import")
+once(main, """import android.widget.EditText
+""",
+"""import android.widget.EditText
+import android.widget.FrameLayout
+""", "FrameLayout import")
 start = s.find("        val alreadyOpenedSetup = prefs.getBoolean(\"permission_center_intro_seen\", false)")
 end_marker = "\n    }\n\n    override fun onResume()"
 end = s.find(end_marker, start)
