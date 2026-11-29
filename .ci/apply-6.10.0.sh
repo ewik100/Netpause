@@ -347,7 +347,7 @@ focus_ui = '''        root.addView(text("ЧЕМ ТЫ БУДЕШЬ ЗАНИМАТ
         })
 
 '''
-s = s[:start] + focus_ui + s[end:]
+s = s[:activate_index] + focus_ui + s[activate_index:]
 
 # Theme the floating panel's primary action instead of leaving it permanently cyan/blue.
 s = s.replace("intArrayOf(Color.rgb(0, 170, 190), Color.rgb(70, 100, 240))",
