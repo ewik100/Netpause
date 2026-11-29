@@ -249,14 +249,18 @@ if old_focus_start >= 0:
     if old_focus_end < 0:
         raise SystemExit("Cannot safely locate end of old floating focus section")
     s = s[:old_focus_start] + s[old_focus_end:]
-activate_index = s.find("val activate = Button(this).apply", open_index)
-if activate_index < 0:
-    activate_index = s.find("val startButton = Button(this).apply", open_index)
-if activate_index < 0:
-    activate_index = s.find("val stop = Button(this).apply", open_index)
-if activate_index < 0:
-    raise SystemExit("Missing floating quick-launch action insertion point")
-activate_index = s.rfind("\\n", 0, activate_index) + 1
+presets_index = s.find("root.addView(presets)", open_index)
+if presets_index < 0:
+    input_index = s.find("val input = EditText(this).apply", open_index)
+    if input_index < 0:
+        raise SystemExit("Missing floating duration controls insertion point")
+    activate_index = s.rfind("\\n", 0, input_index) + 1
+else:
+    activate_index = s.find("\\n", presets_index)
+    if activate_index < 0:
+        activate_index = len(s)
+    else:
+        activate_index += 1
 focus_ui = '''        root.addView(text("ЧЕМ ТЫ БУДЕШЬ ЗАНИМАТЬСЯ?", 12f, themeAccent(), true).apply {
             setPadding(0, dp(2), 0, dp(7))
         })
