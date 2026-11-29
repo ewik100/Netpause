@@ -182,7 +182,7 @@ jobs:
       - name: Apply NetPause 6.8.0 focus modes and color themes
         run: bash .ci/apply-6.8.0.sh
 
-      - name: Apply NetPause 6.10.0 additional color themes and palette consistency
+      - name: Apply NetPause 6.9.0 base color palette patch
         run: bash .ci/apply-6.9.0.sh
 
       - name: Apply NetPause 6.10.0 floating focus selector, full theme colors and launch animation
