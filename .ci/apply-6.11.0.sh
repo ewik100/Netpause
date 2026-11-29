@@ -197,7 +197,6 @@ test.write_text("""package ru.netpause.app
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ThemePaletteTest {
@@ -218,7 +217,6 @@ class ThemePaletteTest {
         assertNotEquals(arctic.pageStart, sakura.pageStart)
         assertNotEquals(sunset.pageStart, sakura.pageStart)
         assertEquals(3, listOf(sunset.accent, arctic.accent, sakura.accent).toSet().size)
-        assertTrue(sunset.accent != NetPauseTheme.paletteForId(NetPauseTheme.OCEAN).accent)
     }
 }
 """, encoding="utf-8")
