@@ -261,9 +261,12 @@ focus_ui = """
         })
 
 """
-once(main, "        root.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })\n", 
-      "        root.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })\n" + focus_ui,
-      "dashboard focus and theme cards")
+s = main.read_text(encoding="utf-8")
+dashboard_marker = "        val errorLabel = makeText("
+if dashboard_marker not in s:
+    raise SystemExit("Missing dashboard insertion point for focus and theme cards")
+s = s.replace(dashboard_marker, focus_ui + dashboard_marker, 1)
+main.write_text(s, encoding="utf-8")
 
 # Selected duration chips and slider follow the selected accent.
 once(main, "if (selected) Color.rgb(0, 145, 170) else Color.rgb(35, 51, 80)",
