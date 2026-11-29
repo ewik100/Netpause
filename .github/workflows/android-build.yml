@@ -281,8 +281,8 @@ jobs:
           jarsigner -verify dist/NetPause-6.11.1-release.aab >/dev/null
           keytool -printcert -jarfile dist/NetPause-6.11.1-release.aab > dist/aab-signing.txt
           sha256sum dist/NetPause-6.11.1-release.aab > dist/aab-sha256.txt
-          APK_CERT=$(awk -F': ' '/certificate SHA-256 digest:/ {gsub(/:/, "", $2); print tolower($2); exit}' dist/release-signing.txt)
-          AAB_CERT=$(awk -F': ' '/SHA256:/ {gsub(/:/, "", $2); print tolower($2); exit}' dist/aab-signing.txt)
+          APK_CERT=$(awk '/certificate SHA-256 digest:/ {gsub(/:/, "", $NF); print tolower($NF); exit}' dist/release-signing.txt)
+          AAB_CERT=$(awk '/SHA256:/ {gsub(/:/, "", $NF); print tolower($NF); exit}' dist/aab-signing.txt)
           test -n "$APK_CERT"
           test -n "$AAB_CERT"
           test "$APK_CERT" = "$AAB_CERT"
