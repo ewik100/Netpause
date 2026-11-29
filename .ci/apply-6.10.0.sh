@@ -215,6 +215,15 @@ s = s.replace("setStroke(dp(2), Color.rgb(75, 215, 235))",
               "setStroke(dp(2), themeAccent())", 1)
 s = s.replace("setStroke(dp(1), Color.argb(190, 75, 215, 235))",
               "setStroke(dp(1), themeAccent())", 1)
+
+# Make the floating button background follow the selected theme in both states.
+s = s.replace(
+"""            if (active) intArrayOf(Color.rgb(18, 83, 88), Color.rgb(7, 28, 48))
+            else intArrayOf(Color.rgb(30, 66, 112), Color.rgb(7, 24, 49))""",
+"""            if (active) intArrayOf(palette.accentSecondary, palette.panelEnd)
+            else intArrayOf(palette.accent, palette.panelEnd)""",
+1
+)
 # Floating panel surface and stroke.
 s = s.replace("intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))",
               "intArrayOf(themeSurfaceStart(), themeSurfaceEnd())", 1)
