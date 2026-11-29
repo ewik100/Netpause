@@ -163,7 +163,7 @@ main.write_text(s, encoding="utf-8")
 overlay = Path("app/src/main/java/ru/netpause/app/OverlayService.kt")
 s = overlay.read_text(encoding="utf-8")
 open_index = s.find("    private fun openPanel() {")
-start = s.find("    private fun themeIndex(): Int = prefs.getInt(\\"np_theme\\", 0).coerceIn(0, 2)")
+start = s.find('    private fun themeIndex(): Int = prefs.getInt("np_theme", 0).coerceIn(0, 2)')
 if open_index < 0:
     raise SystemExit("Missing floating panel insertion point")
 if start < 0:
