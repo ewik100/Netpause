@@ -159,7 +159,6 @@ intro = '''
 '''
 once(main, "    private fun clearExpiredBlockState() {", intro + "    private fun clearExpiredBlockState() {",
      "launch intro method")
-main.write_text(s, encoding="utf-8")
 
 # The floating menu and floating button use the same selected palette as Appearance.
 overlay = Path("app/src/main/java/ru/netpause/app/OverlayService.kt")
@@ -254,7 +253,7 @@ print("OPEN PANEL SOURCE START", s[s.find("private fun openPanel()"):s.find("pri
 print("FOCUS INSERT DIAGNOSTICS", s.find("private fun openPanel()"), s.find("root.addView(presets)"), s.find("val activate"), s.find("val startButton"), s.find("panelStartButton"), s.find("val stop = Button"))
 presets_index = s.find("root.addView(presets)")
 if presets_index >= 0:
-    activate_index = s.find("\\n", presets_index)
+    activate_index = s.find(chr(10), presets_index)
     activate_index = len(s) if activate_index < 0 else activate_index + 1
 else:
     activate_index = s.find("val activate = Button(this).apply")
