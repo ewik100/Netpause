@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+python3 - <<'PY'
+from pathlib import Path
+
+def once(path, old, new, label):
+    s = path.read_text(encoding="utf-8")
+    if old not in s:
+        raise SystemExit("Missing anchor: " + label)
+    path.write_text(s.replace(old, new, 1), encoding="utf-8")
+
+# Version guard: this patch must run only after 6.9.0.
+build = Path("app/build.gradle.kts")
+s = build.read_text(encoding="utf-8")
+if 'versionName = "6.9.0"' not in s or 'versionCode = 37' not in s:
+    raise SystemExit("Unexpected Gradle version; refusing 6.10.0 patch")
+s = s.replace('versionName = "6.9.0"', 'versionName = "6.10.0"', 1)
+s = s.replace('versionCode = 37', 'versionCode = 38', 1)
+build.write_text(s, encoding="utf-8")
+
+# Give every color scheme a visibly different surface, not only a different button tint.
+main = Path("app/src/main/java/ru/netpause/app/MainActivity.kt")
+s = main.read_text(encoding="utf-8")
+old_page = '''    private fun pageBackground(): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.rgb(8, 15, 31), Color.rgb(25, 38, 70))
+    )
+'''
+new_page = '''    private fun blendThemeColor(base: Int, accent: Int, amount: Float): Int {
+        val t = amount.coerceIn(0f, 1f)
+        return Color.rgb(
+            (Color.red(base) * (1f - t) + Color.red(accent) * t).toInt(),
+            (Color.green(base) * (1f - t) + Color.green(accent) * t).toInt(),
+            (Color.blue(base) * (1f - t) + Color.blue(accent) * t).toInt()
+        )
+    }
+
+    private fun pageBackground(): GradientDrawable {
+        val palette = NetPauseTheme.palette(prefs)
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                blendThemeColor(Color.rgb(8, 15, 31), palette.accent, 0.13f),
+                blendThemeColor(Color.rgb(25, 38, 70), palette.accentSecondary, 0.16f)
+            )
+        )
+    }
+'''
+once(main, old_page, new_page, "theme-aware page background")
+old_panel = '''    private fun panelBackground(): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.rgb(14, 23, 45), Color.rgb(29, 43, 76))
+    ).apply {
+        cornerRadius = dp(22).toFloat()
+        setStroke(dp(1), Color.rgb(55, 92, 145))
+    }
+'''
+new_panel = '''    private fun panelBackground(): GradientDrawable {
+        val palette = NetPauseTheme.palette(prefs)
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(
+                blendThemeColor(Color.rgb(14, 23, 45), palette.accent, 0.10f),
+                blendThemeColor(Color.rgb(29, 43, 76), palette.accentSecondary, 0.12f)
+            )
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), palette.border)
+        }
+    }
+'''
+once(main, old_panel, new_panel, "theme-aware panel background")
+
+# Add a short animated brand intro on every fresh app launch. "Фокус" uses a light face.
+once(main, "import android.widget.EditText\\n",
+     "import android.widget.EditText\\nimport android.widget.FrameLayout\\n", "FrameLayout import")
+start = s.find("        val alreadyOpenedSetup = prefs.getBoolean(\"permission_center_intro_seen\", false)")
+end_marker = "\n    }\n\n    override fun onResume()"
+end = s.find(end_marker, start)
+if start < 0 or end < 0:
+    raise SystemExit("Missing initial destination routing in onCreate")
+route = '''        showLaunchIntro {
+            val alreadyOpenedSetup = prefs.getBoolean("permission_center_intro_seen", false)
+            if (intent.getBooleanExtra(EXTRA_OPEN_PERMISSIONS, false)) {
+                showPermissionCenter()
+            } else if (!alreadyOpenedSetup) {
+                prefs.edit().putBoolean("permission_center_intro_seen", true).apply()
+                showPermissionCenter()
+            } else {
+                showDashboard()
+            }
+        }'''
+s = s[:start] + route + s[end:]
+main.write_text(s, encoding="utf-8")
+
+intro = '''
+    private fun showLaunchIntro(onFinished: () -> Unit) {
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(7, 12, 27), Color.rgb(24, 19, 51))
+            )
+        }
+        val ring = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke(dp(2), themeAccent())
+            }
+            alpha = 0f
+            scaleX = 0.72f
+            scaleY = 0.72f
+        }
+        root.addView(ring, FrameLayout.LayoutParams(dp(142), dp(142), Gravity.CENTER).apply {
+            bottomMargin = dp(92)
+        })
+
+        val emblem = ImageView(this).apply {
+            setImageResource(R.drawable.netpause_emblem)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            alpha = 0f
+            scaleX = 0.78f
+            scaleY = 0.78f
+            contentDescription = "NetPause"
+        }
+        root.addView(emblem, FrameLayout.LayoutParams(dp(94), dp(94), Gravity.CENTER).apply {
+            bottomMargin = dp(92)
+        })
+
+        val focus = TextView(this).apply {
+            text = "Фокус"
+            textSize = 31f
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            includeFontPadding = false
+            gravity = Gravity.CENTER
+            alpha = 0f
+            translationY = dp(12).toFloat()
+        }
+        root.addView(focus, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply {
+            topMargin = dp(46)
+        })
+
+        val caption = TextView(this).apply {
+            text = "NETPAUSE  ·  ЦИФРОВОЙ БАЛАНС"
+            textSize = 9f
+            letterSpacing = 0.16f
+            setTextColor(Color.rgb(155, 180, 215))
+            gravity = Gravity.CENTER
+            alpha = 0f
+        }
+        root.addView(caption, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply {
+            topMargin = dp(104)
+            leftMargin = dp(18)
+            rightMargin = dp(18)
+        })
+
+        setContentView(root)
+        ring.animate().alpha(0.85f).scaleX(1.12f).scaleY(1.12f)
+            .setDuration(760L).start()
+        emblem.animate().alpha(1f).scaleX(1f).scaleY(1f)
+            .setDuration(520L).setStartDelay(90L).start()
+        focus.animate().alpha(1f).translationY(0f)
+            .setDuration(520L).setStartDelay(180L).start()
+        caption.animate().alpha(1f).setDuration(420L).setStartDelay(300L).start()
+        mainHandler.postDelayed({
+            if (!isFinishing && !isDestroyed) onFinished()
+        }, 900L)
+    }
+
+'''
+once(main, "    private fun clearExpiredBlockState() {", intro + "    private fun clearExpiredBlockState() {",
+     "launch intro method")
+main.write_text(s, encoding="utf-8")
+
+# The floating menu and floating button use the same selected palette as Appearance.
+overlay = Path("app/src/main/java/ru/netpause/app/OverlayService.kt")
+s = overlay.read_text(encoding="utf-8")
+start = s.find("    private fun themeIndex(): Int = prefs.getInt(\"np_theme\", 0).coerceIn(0, 2)")
+end = s.find("    private fun openPanel() {", start)
+if start < 0 or end < 0:
+    raise SystemExit("Missing 6.8 focus/theme helper block in overlay")
+helpers = '''    private fun themeAccent(): Int = NetPauseTheme.palette(prefs).accent
+    private fun themeAccent2(): Int = NetPauseTheme.palette(prefs).accentSecondary
+    private fun themeStroke(): Int = NetPauseTheme.palette(prefs).border
+
+    private fun themeSurfaceStart(): Int {
+        val accent = themeAccent()
+        return Color.rgb(
+            (Color.red(Color.rgb(14, 22, 45)) * 0.88f + Color.red(accent) * 0.12f).toInt(),
+            (Color.green(Color.rgb(14, 22, 45)) * 0.88f + Color.green(accent) * 0.12f).toInt(),
+            (Color.blue(Color.rgb(14, 22, 45)) * 0.88f + Color.blue(accent) * 0.12f).toInt()
+        )
+    }
+
+    private fun themeSurfaceEnd(): Int {
+        val accent = themeAccent2()
+        return Color.rgb(
+            (Color.red(Color.rgb(29, 44, 80)) * 0.84f + Color.red(accent) * 0.16f).toInt(),
+            (Color.green(Color.rgb(29, 44, 80)) * 0.84f + Color.green(accent) * 0.16f).toInt(),
+            (Color.blue(Color.rgb(29, 44, 80)) * 0.84f + Color.blue(accent) * 0.16f).toInt()
+        )
+    }
+
+    private fun chooseFocusMode(mode: String, customName: String? = null) {
+        prefs.edit()
+            .putString(FocusModeStore.MODE_KEY, FocusModeStore.validMode(mode))
+            .apply {
+                if (customName != null) putString(
+                    FocusModeStore.CUSTOM_KEY,
+                    FocusModeStore.normalizeCustomName(customName)
+                )
+            }
+            .apply()
+    }
+
+'''
+s = s[:start] + helpers + s[end:]
+# Use palette in the floating bubble artwork frame and its outline.
+s = s.replace("intArrayOf(Color.rgb(20, 64, 105), Color.rgb(7, 24, 49))",
+              "intArrayOf(themeAccent(), themeSurfaceEnd())", 1)
+s = s.replace("setStroke(dp(2), Color.rgb(75, 215, 235))",
+              "setStroke(dp(2), themeAccent())", 1)
+s = s.replace("setStroke(dp(1), Color.argb(190, 75, 215, 235))",
+              "setStroke(dp(1), themeAccent())", 1)
+# Floating panel surface and stroke.
+s = s.replace("intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))",
+              "intArrayOf(themeSurfaceStart(), themeSurfaceEnd())", 1)
+# This occurrence is the floating panel's outline immediately after its surface.
+panel_pos = s.find("private fun openPanel()")
+stroke_pos = s.find("setStroke(dp(1), Color.rgb(65, 105, 165))", panel_pos)
+if stroke_pos < 0:
+    raise SystemExit("Missing floating panel outline")
+s = s[:stroke_pos] + s[stroke_pos:].replace(
+    "setStroke(dp(1), Color.rgb(65, 105, 165))",
+    "setStroke(dp(1), themeStroke())", 1
+)
+
+# Replace the earlier four-mode prototype with the exact five quick-launch choices
+# from the main screen plus a custom mode. This section is always shown in the panel.
+start = s.find('        root.addView(text("РЕЖИМ ФОКУСА"')
+end = s.find('        val allowedCount = prefs.getStringSet("allowed_apps", emptySet())?.size ?: 0', start)
+if start < 0 or end < 0:
+    raise SystemExit("Missing floating focus selector section")
+focus_ui = '''        root.addView(text("ЧЕМ ТЫ БУДЕШЬ ЗАНИМАТЬСЯ?", 12f, themeAccent(), true).apply {
+            setPadding(0, dp(2), 0, dp(7))
+        })
+        root.addView(text(
+            "Выбери цель блокировки — она сохранится для следующего запуска.",
+            11f, Color.LTGRAY
+        ).apply { setPadding(0, 0, 0, dp(8)) })
+
+        val selectedMode = FocusModeStore.validMode(
+            prefs.getString(FocusModeStore.MODE_KEY, "study").orEmpty()
+        )
+        val modeRows = listOf(
+            listOf("study" to "Учёба", "project" to "Проект"),
+            listOf("reading" to "Чтение", "personal" to "Личное"),
+            listOf("other" to "Другое", "custom" to "Свой режим")
+        )
+        modeRows.forEach { modes ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            modes.forEach { (mode, label) ->
+                val selected = selectedMode == mode
+                val chip = TextView(this).apply {
+                    text = (if (selected) "✓  " else "") + label
+                    textSize = 12f
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    setTextColor(Color.WHITE)
+                    background = GradientDrawable().apply {
+                        setColor(if (selected) themeAccent2() else Color.rgb(31, 43, 69))
+                        cornerRadius = dp(10).toFloat()
+                        setStroke(dp(1), if (selected) themeAccent() else themeStroke())
+                    }
+                    setPadding(dp(6), dp(9), dp(6), dp(9))
+                    setOnClickListener {
+                        if (mode == "custom") {
+                            chooseFocusMode("custom")
+                        } else {
+                            chooseFocusMode(mode)
+                        }
+                        closePanel()
+                        openPanel()
+                    }
+                }
+                row.addView(chip, LinearLayout.LayoutParams(0, dp(39), 1f).apply {
+                    if (mode == "study" || mode == "reading" || mode == "other") {
+                        marginEnd = dp(6)
+                    }
+                })
+            }
+            root.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(6)
+            })
+        }
+
+        val customFocusInput = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+            hint = "Свой режим: например, спорт или музыка"
+            setText(prefs.getString(FocusModeStore.CUSTOM_KEY, "").orEmpty())
+            filters = arrayOf(android.text.InputFilter.LengthFilter(24))
+            background = rounded(Color.rgb(35, 49, 78), 10, themeStroke())
+            setPadding(dp(11), dp(7), dp(11), dp(7))
+            visibility = if (selectedMode == "custom") View.VISIBLE else View.GONE
+        }
+        root.addView(customFocusInput, LinearLayout.LayoutParams(-1, dp(42)).apply {
+            topMargin = dp(2)
+            bottomMargin = dp(7)
+        })
+        val saveCustomFocus = Button(this).apply {
+            text = "СОХРАНИТЬ СВОЙ РЕЖИМ"
+            isAllCaps = false
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            background = rounded(themeAccent2(), 10, themeAccent())
+            visibility = if (selectedMode == "custom") View.VISIBLE else View.GONE
+            setOnClickListener {
+                val name = FocusModeStore.normalizeCustomName(customFocusInput.text.toString())
+                if (name.isBlank()) {
+                    Toast.makeText(this@OverlayService, "Введи название своего режима", Toast.LENGTH_SHORT).show()
+                } else {
+                    chooseFocusMode("custom", name)
+                    closePanel()
+                    openPanel()
+                }
+            }
+        }
+        root.addView(saveCustomFocus, LinearLayout.LayoutParams(-1, dp(36)).apply {
+            bottomMargin = dp(10)
+        })
+
+'''
+s = s[:start] + focus_ui + s[end:]
+
+# Theme the floating panel's primary action instead of leaving it permanently cyan/blue.
+s = s.replace("intArrayOf(Color.rgb(0, 170, 190), Color.rgb(70, 100, 240))",
+              "intArrayOf(themeAccent(), themeAccent2())", 1)
+
+# Make the selected mode labels match the five chips and custom entry.
+overlay.write_text(s, encoding="utf-8")
+
+store = Path("app/src/main/java/ru/netpause/app/FocusModeStore.kt")
+s = store.read_text(encoding="utf-8")
+s = s.replace('''        "work" -> "Работа"
+        "study" -> "Учёба"
+        "rest" -> "Отдых"
+        "custom" -> normalizeCustomName(customName).ifBlank { "Свой режим" }
+        else -> "Работа"
+''','''        "study" -> "Учёба"
+        "project" -> "Проект"
+        "reading" -> "Чтение"
+        "personal" -> "Личное"
+        "other" -> "Другое"
+        "custom" -> normalizeCustomName(customName).ifBlank { "Свой режим" }
+        else -> "Учёба"
+''')
+s = s.replace('''if (mode in setOf("work", "study", "rest", "custom")) mode else "work"''',
+              '''if (mode in setOf("study", "project", "reading", "personal", "other", "custom")) mode else "study"''')
+store.write_text(s, encoding="utf-8")
+
+test = Path("app/src/test/java/ru/netpause/app/FocusModeStoreTest.kt")
+test.write_text("""package ru.netpause.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FocusModeStoreTest {
+    @Test fun quickLaunchModesHaveExpectedLabels() {
+        assertEquals("Учёба", FocusModeStore.label("study", ""))
+        assertEquals("Проект", FocusModeStore.label("project", ""))
+        assertEquals("Чтение", FocusModeStore.label("reading", ""))
+        assertEquals("Личное", FocusModeStore.label("personal", ""))
+        assertEquals("Другое", FocusModeStore.label("other", ""))
+    }
+
+    @Test fun customModeTrimsAndLimitsTheUserLabel() {
+        assertEquals("Спорт", FocusModeStore.label("custom", "  Спорт   "))
+        assertEquals(24, FocusModeStore.normalizeCustomName("А".repeat(40)).length)
+        assertEquals("Свой режим", FocusModeStore.label("custom", "   "))
+    }
+
+    @Test fun unknownModeFallsBackToStudy() {
+        assertEquals("study", FocusModeStore.validMode("unknown"))
+        assertEquals("project", FocusModeStore.validMode("project"))
+    }
+}
+""", encoding="utf-8")
+PY
