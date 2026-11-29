@@ -22,12 +22,10 @@ build.write_text(s, encoding="utf-8")
 # Give every color scheme a visibly different surface, not only a different button tint.
 main = Path("app/src/main/java/ru/netpause/app/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
-old_page = '''    private fun pageBackground(): GradientDrawable = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(8, 15, 31), Color.rgb(25, 38, 70))
-    )
+old_helpers = '''    private fun themedPageBackground(): GradientDrawable = pageBackground()
+    private fun themedPanelBackground(): GradientDrawable = panelBackground()
 '''
-new_page = '''    private fun blendThemeColor(base: Int, accent: Int, amount: Float): Int {
+new_helpers = '''    private fun blendThemeColor(base: Int, accent: Int, amount: Float): Int {
         val t = amount.coerceIn(0f, 1f)
         return Color.rgb(
             (Color.red(base) * (1f - t) + Color.red(accent) * t).toInt(),
@@ -36,41 +34,26 @@ new_page = '''    private fun blendThemeColor(base: Int, accent: Int, amount: Fl
         )
     }
 
-    private fun pageBackground(): GradientDrawable {
-        val palette = NetPauseTheme.palette(prefs)
-        return GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                blendThemeColor(Color.rgb(8, 15, 31), palette.accent, 0.13f),
-                blendThemeColor(Color.rgb(25, 38, 70), palette.accentSecondary, 0.16f)
-            )
-        )
-    }
-'''
-once(main, old_page, new_page, "theme-aware page background")
-old_panel = '''    private fun panelBackground(): GradientDrawable = GradientDrawable(
+    private fun themedPageBackground(): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(14, 23, 45), Color.rgb(29, 43, 76))
+        intArrayOf(
+            blendThemeColor(Color.rgb(8, 15, 31), themeAccent(), 0.13f),
+            blendThemeColor(Color.rgb(25, 38, 70), themeAccent2(), 0.16f)
+        )
+    )
+
+    private fun themedPanelBackground(): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(
+            blendThemeColor(Color.rgb(14, 23, 45), themeAccent(), 0.10f),
+            blendThemeColor(Color.rgb(29, 43, 76), themeAccent2(), 0.12f)
+        )
     ).apply {
         cornerRadius = dp(22).toFloat()
-        setStroke(dp(1), Color.rgb(55, 92, 145))
+        setStroke(dp(1), themeStroke())
     }
 '''
-new_panel = '''    private fun panelBackground(): GradientDrawable {
-        val palette = NetPauseTheme.palette(prefs)
-        return GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(
-                blendThemeColor(Color.rgb(14, 23, 45), palette.accent, 0.10f),
-                blendThemeColor(Color.rgb(29, 43, 76), palette.accentSecondary, 0.12f)
-            )
-        ).apply {
-            cornerRadius = dp(22).toFloat()
-            setStroke(dp(1), palette.border)
-        }
-    }
-'''
-once(main, old_panel, new_panel, "theme-aware panel background")
+once(main, old_helpers, new_helpers, "theme-aware page and panel backgrounds")
 
 # Add a short animated brand intro on every fresh app launch. "Фокус" uses a light face.
 s = main.read_text(encoding="utf-8")
