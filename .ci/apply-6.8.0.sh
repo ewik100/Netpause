@@ -70,22 +70,11 @@ class FocusModeStoreTest {
 main = Path("app/src/main/java/ru/netpause/app/MainActivity.kt")
 s = main.read_text(encoding="utf-8")
 
-# Palette is persisted locally and shared with the overlay service.
-once(main,
-"""    private fun pageBackground(): GradientDrawable = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(8, 15, 31), Color.rgb(25, 38, 70))
-    )
-
-    private fun panelBackground(): GradientDrawable = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(14, 23, 45), Color.rgb(29, 43, 76))
-    ).apply {
-        cornerRadius = dp(22).toFloat()
-        setStroke(dp(1), Color.rgb(55, 92, 145))
-    }
-""",
-"""    private fun themeIndex(): Int = prefs.getInt("np_theme", 0).coerceIn(0, 2)
+# Inject a palette layer without depending on the exact historical helper formatting.
+main = Path("app/src/main/java/ru/netpause/app/MainActivity.kt")
+s = main.read_text(encoding="utf-8")
+palette_helpers = """
+    private fun themeIndex(): Int = prefs.getInt("np_theme", 0).coerceIn(0, 2)
     private fun themeAccent(): Int = when (themeIndex()) {
         1 -> Color.rgb(174, 105, 255)
         2 -> Color.rgb(45, 205, 145)
@@ -101,8 +90,7 @@ once(main,
         2 -> Color.rgb(55, 135, 115)
         else -> Color.rgb(55, 92, 145)
     }
-
-    private fun pageBackground(): GradientDrawable = GradientDrawable(
+    private fun themedPageBackground(): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
         when (themeIndex()) {
             1 -> intArrayOf(Color.rgb(17, 10, 34), Color.rgb(43, 22, 72))
@@ -110,8 +98,7 @@ once(main,
             else -> intArrayOf(Color.rgb(8, 15, 31), Color.rgb(25, 38, 70))
         }
     )
-
-    private fun panelBackground(): GradientDrawable = GradientDrawable(
+    private fun themedPanelBackground(): GradientDrawable = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
         when (themeIndex()) {
             1 -> intArrayOf(Color.rgb(27, 18, 49), Color.rgb(47, 31, 77))
@@ -122,17 +109,18 @@ once(main,
         cornerRadius = dp(22).toFloat()
         setStroke(dp(1), themeStroke())
     }
-""", "MainActivity theme helpers")
 
-once(main,
-"""            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(0, 165, 190), Color.rgb(65, 95, 225))
-            ).apply { cornerRadius = dp(14).toFloat() }""",
-"""            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(themeAccent(), themeAccent2())
-            ).apply { cornerRadius = dp(14).toFloat() }""", "themed main action button")
+"""
+marker = "    private fun makeText("
+if marker not in s:
+    raise SystemExit("Missing MainActivity helper insertion point")
+s = s.replace(marker, palette_helpers + marker, 1)
+s = s.replace("background = pageBackground()", "background = themedPageBackground()")
+s = s.replace("background = panelBackground()", "background = themedPanelBackground()")
+# Make the common primary action follow the selected accent if this source variant has the expected gradient.
+s = s.replace("intArrayOf(Color.rgb(0, 165, 190), Color.rgb(65, 95, 225))",
+              "intArrayOf(themeAccent(), themeAccent2())", 1)
+main.write_text(s, encoding="utf-8")
 
 helpers = """
     private fun saveFocusMode(mode: String, customName: String = prefs.getString(FocusModeStore.CUSTOM_KEY, "").orEmpty()) {
