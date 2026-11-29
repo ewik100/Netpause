@@ -161,7 +161,12 @@ helpers = """
     )
 
 """
-once(main, "    private fun startSession(minutes: Int) {", helpers + "    private fun startSession(minutes: Int) {", "MainActivity focus helpers")
+s = main.read_text(encoding="utf-8")
+marker = "    private fun startSession("
+if marker not in s:
+    raise SystemExit("Missing MainActivity session start insertion point")
+s = s.replace(marker, helpers + marker, 1)
+main.write_text(s, encoding="utf-8")
 
 # Add compact focus presets to the dashboard. Selecting a mode changes only the next session profile.
 focus_ui = """
