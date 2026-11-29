@@ -258,8 +258,6 @@ if old_focus_start >= 0:
     if old_focus_end < 0:
         raise SystemExit("Cannot safely locate end of old floating focus section")
     s = s[:old_focus_start] + s[old_focus_end:]
-print("OPEN PANEL SOURCE START", s[s.find("private fun openPanel()"):s.find("private fun openPanel()") + 7000])
-print("FOCUS INSERT DIAGNOSTICS", s.find("private fun openPanel()"), s.find("root.addView(presets)"), s.find("val activate"), s.find("val startButton"), s.find("panelStartButton"), s.find("val stop = Button"))
 presets_index = s.find("root.addView(presets)")
 if presets_index >= 0:
     activate_index = s.find(chr(10), presets_index)
@@ -399,9 +397,6 @@ once(overlay,
 
 # Make the selected mode labels match the five chips and custom entry.
 overlay.write_text(s, encoding="utf-8")
-print("=== NETPAUSE 6.10 OVERLAY DEBUG ===")
-import subprocess
-subprocess.run(["bash", "-lc", "nl -ba app/src/main/java/ru/netpause/app/OverlayService.kt | sed -n '760,950p'"], check=True)
 
 
 store = Path("app/src/main/java/ru/netpause/app/FocusModeStore.kt")
