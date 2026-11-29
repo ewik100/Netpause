@@ -75,8 +75,10 @@ s = before[:close_index] + "\\n        window.decorView.post { showLaunchIntroOv
 main.write_text(s, encoding="utf-8")
 
 intro = '''
-    private fun showLaunchIntro(onFinished: () -> Unit) {
+    private fun showLaunchIntroOverlay() {
+        val decor = window.decorView as? FrameLayout ?: return
         val root = FrameLayout(this).apply {
+            alpha = 1f
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(7, 12, 27), Color.rgb(24, 19, 51))
@@ -95,7 +97,6 @@ intro = '''
         root.addView(ring, FrameLayout.LayoutParams(dp(142), dp(142), Gravity.CENTER).apply {
             bottomMargin = dp(92)
         })
-
         val emblem = ImageView(this).apply {
             setImageResource(R.drawable.netpause_emblem)
             scaleType = ImageView.ScaleType.FIT_CENTER
@@ -107,7 +108,6 @@ intro = '''
         root.addView(emblem, FrameLayout.LayoutParams(dp(94), dp(94), Gravity.CENTER).apply {
             bottomMargin = dp(92)
         })
-
         val focus = TextView(this).apply {
             text = "Фокус"
             textSize = 31f
@@ -121,7 +121,6 @@ intro = '''
         root.addView(focus, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER).apply {
             topMargin = dp(46)
         })
-
         val caption = TextView(this).apply {
             text = "NETPAUSE  ·  ЦИФРОВОЙ БАЛАНС"
             textSize = 9f
@@ -135,8 +134,7 @@ intro = '''
             leftMargin = dp(18)
             rightMargin = dp(18)
         })
-
-        setContentView(root)
+        decor.addView(root, FrameLayout.LayoutParams(-1, -1))
         ring.animate().alpha(0.85f).scaleX(1.12f).scaleY(1.12f)
             .setDuration(760L).start()
         emblem.animate().alpha(1f).scaleX(1f).scaleY(1f)
@@ -145,8 +143,12 @@ intro = '''
             .setDuration(520L).setStartDelay(180L).start()
         caption.animate().alpha(1f).setDuration(420L).setStartDelay(300L).start()
         mainHandler.postDelayed({
-            if (!isFinishing && !isDestroyed) onFinished()
-        }, 900L)
+            if (!isFinishing && root.parent === decor) {
+                root.animate().alpha(0f).setDuration(260L).withEndAction {
+                    if (root.parent === decor) decor.removeView(root)
+                }.start()
+            }
+        }, 760L)
     }
 
 '''
