@@ -57,11 +57,13 @@ once(main, old_helpers, new_helpers, "theme-aware page and panel backgrounds")
 
 # Add a short animated brand intro on every fresh app launch. "Фокус" uses a light face.
 s = main.read_text(encoding="utf-8")
-once(main, """import android.widget.EditText
-""",
-"""import android.widget.EditText
-import android.widget.FrameLayout
-""", "FrameLayout import")
+main_source = main.read_text(encoding="utf-8")
+if "import android.widget.FrameLayout" not in main_source:
+    main_source = main_source.replace(
+        "import android.widget.EditText\\n",
+        "import android.widget.EditText\\nimport android.widget.FrameLayout\\n", 1
+    )
+    main.write_text(main_source, encoding="utf-8")
 s = main.read_text(encoding="utf-8")
 resume_marker = '''
     override fun onResume()'''
@@ -217,7 +219,7 @@ s = s.replace("setStroke(dp(1), Color.argb(190, 75, 215, 235))",
 # Floating panel surface and stroke.
 s = s.replace("intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))",
               "intArrayOf(themeSurfaceStart(), themeSurfaceEnd())", 1)
-# Apply the selected theme border to the floating panel.
+# Apply the selected theme border to the floating panel without deleting surrounding code.
 panel_pos = s.find("private fun openPanel()")
 panel_end = s.find("private fun makeActionButton", panel_pos)
 if panel_pos < 0 or panel_end < 0:
@@ -226,10 +228,12 @@ panel_chunk = s[panel_pos:panel_end]
 stroke_pos = panel_chunk.find("setStroke(dp(1),")
 if stroke_pos < 0:
     raise SystemExit("Missing floating panel border declaration")
-stroke_end = panel_chunk.find("))", stroke_pos)
-if stroke_end < 0:
-    raise SystemExit("Malformed floating panel border declaration")
-panel_chunk = panel_chunk[:stroke_pos] + "setStroke(dp(1), themeStroke())" + panel_chunk[stroke_end + 2:]
+line_start = panel_chunk.rfind("\\n", 0, stroke_pos) + 1
+line_end = panel_chunk.find("\\n", stroke_pos)
+if line_end < 0:
+    line_end = len(panel_chunk)
+indent = panel_chunk[line_start:stroke_pos]
+panel_chunk = panel_chunk[:line_start] + indent + "setStroke(dp(1), themeStroke())" + panel_chunk[line_end:]
 s = s[:panel_pos] + panel_chunk + s[panel_end:]
 
 # Replace the earlier four-mode prototype with the exact five quick-launch choices
