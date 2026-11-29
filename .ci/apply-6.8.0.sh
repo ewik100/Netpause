@@ -168,105 +168,7 @@ if marker not in s:
 s = s.replace(marker, helpers + marker, 1)
 main.write_text(s, encoding="utf-8")
 
-# Add compact focus presets to the dashboard. Selecting a mode changes only the next session profile.
-focus_ui = """
-        val focusCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(13), dp(12), dp(13), dp(12))
-            background = panelBackground()
-        }
-        focusCard.addView(makeText("РЕЖИМ ФОКУСА", 12f, themeAccent(), true))
-        focusCard.addView(makeText(
-            "Выбери, для чего отключить интернет. Настройка применяется к следующему запуску.",
-            10f, Color.LTGRAY
-        ).apply { setPadding(0, dp(4), 0, dp(9)) })
-        val selectedFocus = FocusModeStore.validMode(prefs.getString(FocusModeStore.MODE_KEY, "work").orEmpty())
-        val focusRows = listOf(
-            listOf("work" to "Работа", "study" to "Учёба"),
-            listOf("rest" to "Отдых", "custom" to focusModeLabel())
-        )
-        focusRows.forEach { rowModes ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            rowModes.forEach { (mode, label) ->
-                val chosen = mode == selectedFocus
-                val chip = TextView(this).apply {
-                    text = (if (chosen) "✓  " else "") + label
-                    textSize = 11f
-                    gravity = Gravity.CENTER
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setTextColor(Color.WHITE)
-                    background = GradientDrawable().apply {
-                        setColor(if (chosen) themeAccent2() else Color.rgb(31, 43, 69))
-                        cornerRadius = dp(11).toFloat()
-                        setStroke(dp(1), if (chosen) themeAccent() else themeStroke())
-                    }
-                    setPadding(dp(5), dp(9), dp(5), dp(9))
-                    setOnClickListener {
-                        if (mode == "custom") showCustomFocusDialog()
-                        else { saveFocusMode(mode); showDashboard() }
-                    }
-                }
-                row.addView(chip, LinearLayout.LayoutParams(0, dp(38), 1f).apply {
-                    if (mode == "work" || mode == "rest") marginEnd = dp(6)
-                })
-            }
-            focusCard.addView(row, LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(6)
-            })
-        }
-        root.addView(focusCard, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
-
-        val themeCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(13), dp(11), dp(13), dp(11))
-            background = panelBackground()
-        }
-        themeCard.addView(makeText("ЦВЕТОВАЯ ТЕМА", 11f, themeAccent(), true))
-        val themeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Классика", "Фиолетовая", "Изумрудная").forEachIndexed { index, label ->
-            val selected = themeIndex() == index
-            val color = when (index) {
-                1 -> Color.rgb(174, 105, 255)
-                2 -> Color.rgb(45, 205, 145)
-                else -> Color.rgb(0, 190, 205)
-            }
-            val chip = TextView(this).apply {
-                text = (if (selected) "✓ " else "") + label
-                textSize = 10f
-                gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
-                background = GradientDrawable().apply {
-                    setColor(if (selected) color else Color.rgb(31, 43, 69))
-                    cornerRadius = dp(10).toFloat()
-                    setStroke(dp(1), color)
-                }
-                setPadding(dp(4), dp(9), dp(4), dp(9))
-                setOnClickListener {
-                    prefs.edit().putInt("np_theme", index).apply()
-                    showDashboard()
-                }
-            }
-            themeRow.addView(chip, LinearLayout.LayoutParams(0, dp(36), 1f).apply {
-                if (index < 2) marginEnd = dp(5)
-            })
-        }
-        themeCard.addView(themeRow, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(7)
-        })
-        root.addView(themeCard, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
-
-"""
-s = main.read_text(encoding="utf-8")
-dashboard_marker = "        val errorLabel = makeText("
-if dashboard_marker not in s:
-    raise SystemExit("Missing dashboard insertion point for focus and theme cards")
-s = s.replace(dashboard_marker, focus_ui + dashboard_marker, 1)
-main.write_text(s, encoding="utf-8")
+# Focus modes belong only in the floating menu. Theme choices stay in Appearance settings.
 
 # Selected duration chips and slider follow the selected accent.
 once(main, "if (selected) Color.rgb(0, 145, 170) else Color.rgb(35, 51, 80)",
@@ -280,7 +182,7 @@ once(main, "thumbTintList = android.content.res.ColorStateList.valueOf(Color.rgb
 
 main.write_text(s, encoding="utf-8")
 
-# The floating panel gets the same mode selector and theme palette, without launching a separate screen.
+# The floating panel gets the focus selector only; theme management stays in Appearance settings.
 overlay = Path("app/src/main/java/ru/netpause/app/OverlayService.kt")
 s = overlay.read_text(encoding="utf-8")
 
@@ -409,41 +311,7 @@ overlay_focus = """
             bottomMargin = dp(10)
         })
 
-        val themeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        listOf("Классика", "Фиолетовая", "Изумрудная").forEachIndexed { index, label ->
-            val color = when (index) {
-                1 -> Color.rgb(174, 105, 255)
-                2 -> Color.rgb(45, 205, 145)
-                else -> Color.rgb(0, 190, 205)
-            }
-            val chip = TextView(this).apply {
-                text = (if (themeIndex() == index) "✓ " else "") + label
-                textSize = 9f
-                gravity = Gravity.CENTER
-                setTextColor(Color.WHITE)
-                background = rounded(
-                    if (themeIndex() == index) color else Color.rgb(31, 43, 69),
-                    9, color
-                )
-                setPadding(dp(3), dp(8), dp(3), dp(8))
-                setOnClickListener {
-                    prefs.edit().putInt("np_theme", index).apply()
-                    closePanel()
-                    openPanel()
-                }
-            }
-            themeRow.addView(chip, LinearLayout.LayoutParams(0, dp(34), 1f).apply {
-                if (index < 2) marginEnd = dp(5)
-            })
-        }
-        root.addView(text("СТИЛЬ ПРИЛОЖЕНИЯ", 10f, themeAccent(), true).apply {
-            setPadding(0, dp(4), 0, dp(6))
-        })
-        root.addView(themeRow, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(12)
-        })
+
 
 """
 once(overlay, '        val allowedCount = prefs.getStringSet("allowed_apps", emptySet())?.size ?: 0',
