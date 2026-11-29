@@ -249,6 +249,7 @@ if old_focus_start >= 0:
     if old_focus_end < 0:
         raise SystemExit("Cannot safely locate end of old floating focus section")
     s = s[:old_focus_start] + s[old_focus_end:]
+print("OPEN PANEL SOURCE START", s[s.find("private fun openPanel()"):s.find("private fun openPanel()") + 7000])
 print("FOCUS INSERT DIAGNOSTICS", s.find("private fun openPanel()"), s.find("root.addView(presets)"), s.find("val activate"), s.find("val startButton"), s.find("panelStartButton"), s.find("val stop = Button"))
 presets_index = s.find("root.addView(presets)")
 if presets_index >= 0:
