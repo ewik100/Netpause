@@ -317,28 +317,7 @@ overlay_helpers = """
 """
 once(overlay, "    private fun openPanel() {", overlay_helpers + "    private fun openPanel() {", "overlay palette and focus helpers")
 
-once(overlay,
-"""            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), Color.rgb(65, 105, 165))
-            }""",
-"""            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                when (themeIndex()) {
-                    1 -> intArrayOf(Color.rgb(27, 18, 49), Color.rgb(47, 31, 77))
-                    2 -> intArrayOf(Color.rgb(12, 39, 38), Color.rgb(20, 61, 55))
-                    else -> intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))
-                }
-            ).apply {
-                cornerRadius = dp(24).toFloat()
-                setStroke(dp(1), themeStroke())
-            }""", "overlay panel theme")
 
-once(overlay, 'val brand = text("NETPAUSE", 18f, Color.rgb(100, 230, 240), true)',
-     'val brand = text("NETPAUSE", 18f, themeAccent(), true)', "overlay brand accent")
 
 overlay_focus = """
         root.addView(text("РЕЖИМ ФОКУСА", 12f, themeAccent(), true).apply {
@@ -500,15 +479,6 @@ once(overlay,
                         .apply()
                     val service = Intent(this@OverlayService, BlockVpnService::class.java)""",
 "overlay focus persistence")
-once(overlay,
-"""            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.rgb(0, 170, 190), Color.rgb(70, 100, 240))
-            ).apply { cornerRadius = dp(14).toFloat() }""",
-"""            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(themeAccent(), themeAccent2())
-            ).apply { cornerRadius = dp(14).toFloat() }""", "overlay activate theme")
 
 overlay.write_text(s, encoding="utf-8")
 PY
