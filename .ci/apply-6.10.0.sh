@@ -217,7 +217,7 @@ s = s.replace("setStroke(dp(1), Color.argb(190, 75, 215, 235))",
 # Floating panel surface and stroke.
 s = s.replace("intArrayOf(Color.rgb(14, 22, 45), Color.rgb(29, 44, 80))",
               "intArrayOf(themeSurfaceStart(), themeSurfaceEnd())", 1)
-# Apply the selected theme border to the floating panel without relying on whitespace.
+# Apply the selected theme border to the floating panel.
 panel_pos = s.find("private fun openPanel()")
 panel_end = s.find("private fun makeActionButton", panel_pos)
 if panel_pos < 0 or panel_end < 0:
@@ -365,6 +365,10 @@ once(overlay,
 
 # Make the selected mode labels match the five chips and custom entry.
 overlay.write_text(s, encoding="utf-8")
+print("=== NETPAUSE 6.10 OVERLAY DEBUG ===")
+import subprocess
+subprocess.run(["bash", "-lc", "nl -ba app/src/main/java/ru/netpause/app/OverlayService.kt | sed -n '760,950p'"], check=True)
+
 
 store = Path("app/src/main/java/ru/netpause/app/FocusModeStore.kt")
 s = store.read_text(encoding="utf-8")
