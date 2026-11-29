@@ -63,15 +63,18 @@ once(main, """import android.widget.EditText
 import android.widget.FrameLayout
 """, "FrameLayout import")
 s = main.read_text(encoding="utf-8")
-resume_marker = "\\n    override fun onResume()"
+resume_marker = '''
+    override fun onResume()'''
 resume_index = s.find(resume_marker)
 if resume_index < 0:
     raise SystemExit("Missing onResume boundary for launch animation")
 before = s[:resume_index]
-close_index = before.rfind("\\n    }")
+close_index = before.rfind('''
+    }''')
 if close_index < 0:
     raise SystemExit("Missing onCreate closing boundary")
-s = before[:close_index] + "\\n        window.decorView.post { showLaunchIntroOverlay() }" + before[close_index:] + s[resume_index:]
+s = before[:close_index] + '''
+        window.decorView.post { showLaunchIntroOverlay() }''' + before[close_index:] + s[resume_index:]
 main.write_text(s, encoding="utf-8")
 
 intro = '''
