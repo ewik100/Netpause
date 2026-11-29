@@ -79,6 +79,7 @@ once(main, """import android.widget.EditText
 """import android.widget.EditText
 import android.widget.FrameLayout
 """, "FrameLayout import")
+s = main.read_text(encoding="utf-8")
 start = s.find("        val alreadyOpenedSetup = prefs.getBoolean(\"permission_center_intro_seen\", false)")
 end_marker = "\n    }\n\n    override fun onResume()"
 end = s.find(end_marker, start)
