@@ -73,6 +73,7 @@ new_panel = '''    private fun panelBackground(): GradientDrawable {
 once(main, old_panel, new_panel, "theme-aware panel background")
 
 # Add a short animated brand intro on every fresh app launch. "Фокус" uses a light face.
+s = main.read_text(encoding="utf-8")
 once(main, "import android.widget.EditText\\n",
      "import android.widget.EditText\\nimport android.widget.FrameLayout\\n", "FrameLayout import")
 start = s.find("        val alreadyOpenedSetup = prefs.getBoolean(\"permission_center_intro_seen\", false)")
@@ -343,6 +344,25 @@ s = s[:start] + focus_ui + s[end:]
 # Theme the floating panel's primary action instead of leaving it permanently cyan/blue.
 s = s.replace("intArrayOf(Color.rgb(0, 170, 190), Color.rgb(70, 100, 240))",
               "intArrayOf(themeAccent(), themeAccent2())", 1)
+
+# Make the selected floating palette refresh while the overlay is already running.
+once(overlay,
+"""    private fun updateBubbleTimer() {
+        val left = SessionRuntime.remainingMs()
+        val active = left > 0L
+        bubbleTimer?.text = if (active) "ON" else "OFF" """,
+"""    private fun updateBubbleTimer() {
+        val left = SessionRuntime.remainingMs()
+        val active = left > 0L
+        bubble?.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(themeAccent(), themeSurfaceEnd())
+        ).apply {
+            shape = GradientDrawable.OVAL
+            setStroke(dp(2), themeAccent())
+        }
+        bubbleTimer?.text = if (active) "ON" else "OFF" """,
+"live floating palette refresh")
 
 # Make the selected mode labels match the five chips and custom entry.
 overlay.write_text(s, encoding="utf-8")
