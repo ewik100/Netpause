@@ -104,8 +104,8 @@ once(
 language = Path("app/src/main/java/ru/netpause/app/AppLanguage.kt")
 once(
     language,
-    '''        "О NetPause" to "About NetPause",''',
-    '''        "О NetPause" to "About NetPause",
+    '''        "Резервная копия" to "Backup", "О NetPause" to "About NetPause",''',
+    '''        "Резервная копия" to "Backup", "О NetPause" to "About NetPause",
         "Политика конфиденциальности" to "Privacy policy",
         "Не удалось открыть страницу политики конфиденциальности" to "Unable to open the privacy policy page",''',
     "privacy policy translations"
