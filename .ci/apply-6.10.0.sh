@@ -63,23 +63,15 @@ once(main, """import android.widget.EditText
 import android.widget.FrameLayout
 """, "FrameLayout import")
 s = main.read_text(encoding="utf-8")
-start = s.find("        val alreadyOpenedSetup = prefs.getBoolean(\"permission_center_intro_seen\", false)")
-end_marker = "\n    }\n\n    override fun onResume()"
-end = s.find(end_marker, start)
-if start < 0 or end < 0:
-    raise SystemExit("Missing initial destination routing in onCreate")
-route = '''        showLaunchIntro {
-            val alreadyOpenedSetup = prefs.getBoolean("permission_center_intro_seen", false)
-            if (intent.getBooleanExtra(EXTRA_OPEN_PERMISSIONS, false)) {
-                showPermissionCenter()
-            } else if (!alreadyOpenedSetup) {
-                prefs.edit().putBoolean("permission_center_intro_seen", true).apply()
-                showPermissionCenter()
-            } else {
-                showDashboard()
-            }
-        }'''
-s = s[:start] + route + s[end:]
+resume_marker = "\\n    override fun onResume()"
+resume_index = s.find(resume_marker)
+if resume_index < 0:
+    raise SystemExit("Missing onResume boundary for launch animation")
+before = s[:resume_index]
+close_index = before.rfind("\\n    }")
+if close_index < 0:
+    raise SystemExit("Missing onCreate closing boundary")
+s = before[:close_index] + "\\n        window.decorView.post { showLaunchIntroOverlay() }" + before[close_index:] + s[resume_index:]
 main.write_text(s, encoding="utf-8")
 
 intro = '''
