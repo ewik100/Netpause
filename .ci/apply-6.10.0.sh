@@ -162,10 +162,15 @@ main.write_text(s, encoding="utf-8")
 # The floating menu and floating button use the same selected palette as Appearance.
 overlay = Path("app/src/main/java/ru/netpause/app/OverlayService.kt")
 s = overlay.read_text(encoding="utf-8")
-start = s.find("    private fun themeIndex(): Int = prefs.getInt(\"np_theme\", 0).coerceIn(0, 2)")
-end = s.find("    private fun openPanel() {", start)
-if start < 0 or end < 0:
-    raise SystemExit("Missing 6.8 focus/theme helper block in overlay")
+open_index = s.find("    private fun openPanel() {")
+start = s.find("    private fun themeIndex(): Int = prefs.getInt(\\"np_theme\\", 0).coerceIn(0, 2)")
+if open_index < 0:
+    raise SystemExit("Missing floating panel insertion point")
+if start < 0:
+    start = open_index
+    end = open_index
+else:
+    end = open_index
 helpers = '''    private fun themeAccent(): Int = NetPauseTheme.palette(prefs).accent
     private fun themeAccent2(): Int = NetPauseTheme.palette(prefs).accentSecondary
     private fun themeStroke(): Int = NetPauseTheme.palette(prefs).border
@@ -226,8 +231,11 @@ s = s[:stroke_pos] + s[stroke_pos:].replace(
 # from the main screen plus a custom mode. This section is always shown in the panel.
 start = s.find('        root.addView(text("РЕЖИМ ФОКУСА"')
 end = s.find('        val allowedCount = prefs.getStringSet("allowed_apps", emptySet())?.size ?: 0', start)
+if start < 0:
+    start = s.find('        val allowedCount = prefs.getStringSet("allowed_apps", emptySet())?.size ?: 0')
+    end = start
 if start < 0 or end < 0:
-    raise SystemExit("Missing floating focus selector section")
+    raise SystemExit("Missing floating focus selector insertion point")
 focus_ui = '''        root.addView(text("ЧЕМ ТЫ БУДЕШЬ ЗАНИМАТЬСЯ?", 12f, themeAccent(), true).apply {
             setPadding(0, dp(2), 0, dp(7))
         })
