@@ -238,13 +238,20 @@ s = s[:panel_pos] + panel_chunk + s[panel_end:]
 
 # Replace the earlier four-mode prototype with the exact five quick-launch choices
 # from the main screen plus a custom mode. This section is always shown in the panel.
-start = s.find('        root.addView(text("РЕЖИМ ФОКУСА"')
-end = s.find('        val allowedCount = prefs.getStringSet("allowed_apps", emptySet())?.size ?: 0', start)
-if start < 0:
-    start = s.find('        val allowedCount = prefs.getStringSet("allowed_apps", emptySet())?.size ?: 0')
-    end = start
-if start < 0 or end < 0:
-    raise SystemExit("Missing floating focus selector insertion point")
+# Replace the earlier focus prototype if present, then place the full selector
+# between duration presets and the Start button (matching the main quick-launch order).
+open_index = s.find("private fun openPanel()")
+if open_index < 0:
+    raise SystemExit("Missing floating panel")
+old_focus_start = s.find('        root.addView(text("РЕЖИМ ФОКУСА"', open_index)
+if old_focus_start >= 0:
+    old_focus_end = s.find('        val allowedCount =', old_focus_start)
+    if old_focus_end < 0:
+        raise SystemExit("Cannot safely locate end of old floating focus section")
+    s = s[:old_focus_start] + s[old_focus_end:]
+activate_index = s.find("        val activate = Button(this).apply", open_index)
+if activate_index < 0:
+    raise SystemExit("Missing floating Start button insertion point")
 focus_ui = '''        root.addView(text("ЧЕМ ТЫ БУДЕШЬ ЗАНИМАТЬСЯ?", 12f, themeAccent(), true).apply {
             setPadding(0, dp(2), 0, dp(7))
         })
