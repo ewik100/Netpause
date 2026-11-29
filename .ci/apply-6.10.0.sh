@@ -350,7 +350,8 @@ once(overlay,
 """    private fun updateBubbleTimer() {
         val left = SessionRuntime.remainingMs()
         val active = left > 0L
-        bubbleTimer?.text = if (active) "ON" else "OFF" """,
+        bubbleTimer?.text = if (active) "ON" else "OFF"
+""",
 """    private fun updateBubbleTimer() {
         val left = SessionRuntime.remainingMs()
         val active = left > 0L
@@ -361,7 +362,8 @@ once(overlay,
             shape = GradientDrawable.OVAL
             setStroke(dp(2), themeAccent())
         }
-        bubbleTimer?.text = if (active) "ON" else "OFF" """,
+        bubbleTimer?.text = if (active) "ON" else "OFF"
+""",
 "live floating palette refresh")
 
 # Make the selected mode labels match the five chips and custom entry.
