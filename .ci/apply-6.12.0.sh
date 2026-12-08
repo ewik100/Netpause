@@ -22,6 +22,35 @@ printf '%s  %s\n' "$EXPECTED" "$PATCH_XZ" | sha256sum --check -
 xz --decompress --stdout "$PATCH_XZ" > "$PATCH_FILE"
 patch --batch --forward -p1 < "$PATCH_FILE"
 
+# Small post-patch Kotlin fixes covered by the compile-validation pass.
+python3 - <<'PYFIX'
+from pathlib import Path
+changes = {
+    "intArrayOf(room.sky, Color.rgb(10, 17, 35)), Shader.TileMode.CLAMP)":
+        "intArrayOf(room.sky, Color.rgb(10, 17, 35)), null, Shader.TileMode.CLAMP)",
+    "intArrayOf(shade(room.accent, 1.3f), 0xFF152A49.toInt()), Shader.TileMode.CLAMP)":
+        "intArrayOf(shade(room.accent, 1.3f), 0xFF152A49.toInt()), null, Shader.TileMode.CLAMP)",
+    'button.text = "ПОНЯТНО"':
+        '(button as? android.widget.Button)?.text = "ПОНЯТНО"',
+}
+paths = {
+    "app/src/main/java/ru/netpause/app/IsometricRoomView.kt": list(changes.items())[:2],
+    "app/src/main/java/ru/netpause/app/MainActivity.kt": [list(changes.items())[2]],
+}
+for name, replacements in paths.items():
+    path = Path(name)
+    source = path.read_text(encoding="utf-8")
+    for old, new in replacements:
+        count = source.count(old)
+        if count == 1:
+            source = source.replace(old, new)
+        elif count == 0 and new in source:
+            continue
+        else:
+            raise SystemExit(f"Expected one old or corrected Kotlin line in {name}, found {count}")
+    path.write_text(source, encoding="utf-8")
+PYFIX
+
 grep -q 'versionName = "6.12.0"' app/build.gradle.kts
 grep -q 'versionCode = 41' app/build.gradle.kts
 grep -q 'applicationId = "ru.netpause.app"' app/build.gradle.kts
