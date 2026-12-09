@@ -101,6 +101,50 @@ new_story = "Это сухая комната с морской тематико
 if old_story not in source:
     raise SystemExit("Expected reef room story text not found")
 world.write_text(source.replace(old_story, new_story), encoding="utf-8")
+
+# Keep glass/3D reflections on the room architecture; draw the pet and furniture
+# on top, rather than washing their details with a translucent overlay.
+scene = Path("app/src/main/java/ru/netpause/app/IsometricRoomView.kt")
+source = scene.read_text(encoding="utf-8")
+old_order = """        drawRoomShell(canvas, style)
+        drawFloorBoards(canvas, style)
+        drawWindow(canvas, style)
+        drawWallDetails(canvas, style)
+        drawWallLamp(canvas, style)
+        drawFloorRug(canvas, style)
+        drawHideout(canvas, style)
+        drawExerciseWheel(canvas, style)
+        drawFoodAndWater(canvas, style)
+        drawRoomPlants(canvas, style)
+        drawPetBed(canvas, style)
+        if (decorLevel >= 1) drawGarland(canvas, style)
+        if (decorLevel >= 2) drawExtraComfort(canvas, style)
+        if (decorLevel >= 3) drawPremiumDetails(canvas, style)
+        if (showPet) drawPet(canvas, style)
+        drawMaterialOverlay(canvas, style)
+        drawFrame(canvas, style)"""
+new_order = """        drawRoomShell(canvas, style)
+        drawFloorBoards(canvas, style)
+        // Apply room lighting to the empty architecture first. Furniture and the pet
+        // are drawn afterwards, so glass reflections never wash out the main subject.
+        drawMaterialOverlay(canvas, style)
+        drawWindow(canvas, style)
+        drawWallDetails(canvas, style)
+        drawWallLamp(canvas, style)
+        drawFloorRug(canvas, style)
+        drawHideout(canvas, style)
+        drawExerciseWheel(canvas, style)
+        drawFoodAndWater(canvas, style)
+        drawRoomPlants(canvas, style)
+        drawPetBed(canvas, style)
+        if (decorLevel >= 1) drawGarland(canvas, style)
+        if (decorLevel >= 2) drawExtraComfort(canvas, style)
+        if (decorLevel >= 3) drawPremiumDetails(canvas, style)
+        if (showPet) drawPet(canvas, style)
+        drawFrame(canvas, style)"""
+if old_order not in source:
+    raise SystemExit("Expected room rendering order not found")
+scene.write_text(source.replace(old_order, new_order), encoding="utf-8")
 PY
 
 grep -q 'applicationId = "ru.netpause.app"' app/build.gradle.kts
