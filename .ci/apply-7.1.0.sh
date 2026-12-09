@@ -26,7 +26,7 @@ from pathlib import Path
 
 style = Path("app/src/main/java/ru/netpause/app/NetPauseVisualStyle.kt")
 source = style.read_text(encoding="utf-8")
-source = source.replace("import android.graphics.Color\\n", "")
+source = source.replace("import android.graphics.Color", "")
 source = source.replace("Color.rgb(", "rgb(").replace("Color.argb(", "argb(")
 old_blend = """        return argb(
             (Color.alpha(first) * (1f - t) + Color.alpha(second) * t).toInt(),
