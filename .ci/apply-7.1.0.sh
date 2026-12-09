@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
-# Apply only to the already validated 7.0.0 source tree.
+# Apply only to the already validated 7.0.0 source tree. The patch excludes .ci and .github because CI owns these files from the checked-out branch.
 grep -q 'applicationId = "ru.netpause.app"' app/build.gradle.kts
 grep -q 'versionName = "7.0.0"' app/build.gradle.kts
 grep -q 'versionCode = 43' app/build.gradle.kts
