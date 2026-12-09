@@ -22,12 +22,30 @@ printf '%s  %s\n' "$EXPECTED" "$PATCH_XZ" | sha256sum --check -
 xz --decompress --stdout "$PATCH_XZ" > "$PATCH_FILE"
 patch --batch --forward -p1 < "$PATCH_FILE"
 
+# Correct the alpha composition for the third gradient stop (ARGB color Int).
+python3 - <<'PYFIX'
+from pathlib import Path
+p = Path("app/src/main/java/ru/netpause/app/VisualStylePreviewView.kt")
+s = p.read_text(encoding="utf-8")
+old = "Color.argb(32, accent)"
+new = "((accent and 0x00FFFFFF) or (32 shl 24))"
+count = s.count(old)
+if count == 1:
+    s = s.replace(old, new)
+elif count == 0 and new in s:
+    pass
+else:
+    raise SystemExit(f"Unexpected VisualStylePreviewView alpha expression count: {count}")
+p.write_text(s, encoding="utf-8")
+PYFIX
+
 grep -q 'versionName = "6.13.0"' app/build.gradle.kts
 grep -q 'versionCode = 42' app/build.gradle.kts
 grep -q 'applicationId = "ru.netpause.app"' app/build.gradle.kts
 grep -q 'NetPauseVisualStyle.GLASS_3D' app/src/main/java/ru/netpause/app/MainActivity.kt
 grep -q 'withColorAlpha' app/src/main/java/ru/netpause/app/MainActivity.kt
 grep -q 'drawIsoBox' app/src/main/java/ru/netpause/app/IsometricRoomView.kt
+grep -q '0x00FFFFFF' app/src/main/java/ru/netpause/app/VisualStylePreviewView.kt
 test -f app/src/main/java/ru/netpause/app/NetPauseVisualStyle.kt
 test -f app/src/main/java/ru/netpause/app/VisualStylePreviewView.kt
 test -f app/src/main/java/ru/netpause/app/WorldRoomMiniatureView.kt
