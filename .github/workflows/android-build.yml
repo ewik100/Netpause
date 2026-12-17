@@ -2,7 +2,7 @@ name: NetPause Android CI # verified APK path
 
 on:
   push:
-    branches: [main, netpause-6.2.0-localization-validation]
+    branches: [main, netpause-6.2.0-localization-validation, netpause-7.1.0-build]
   pull_request:
   workflow_dispatch:
 
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test, lint and build NetPause 7.1.0
+    name: Test, lint and build NetPause 7.20
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -203,8 +203,17 @@ jobs:
       - name: Apply NetPause 7.0.0 Pet Room and Material UI overhaul
         run: bash .ci/apply-7.0.0.sh
 
-      - name: Apply NetPause 7.1.0 Global Material System and Pet Room improvements
+      - name: Apply NetPause 7.20 Global Material System and Pet Room improvements
         run: bash .ci/apply-7.1.0.sh
+      - name: Set NetPause version to 7.20
+        shell: bash
+        run: |
+          set -euo pipefail
+          sed -i 's/versionCode = 44/versionCode = 45/' app/build.gradle.kts
+          sed -i 's/versionName = "7.1.0"/versionName = "7.20"/' app/build.gradle.kts
+          grep -q 'versionCode = 45' app/build.gradle.kts
+          grep -q 'versionName = "7.20"' app/build.gradle.kts
+          grep -q 'applicationId = "ru.netpause.app"' app/build.gradle.kts
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -270,14 +279,14 @@ jobs:
           APK_SRC=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
           test -n "$APK_SRC"
           mkdir -p dist
-          cp "$APK_SRC" dist/NetPause-7.1.0-release.apk
+          cp "$APK_SRC" dist/NetPause-7.20-release.apk
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-          "$BT/aapt2" dump badging dist/NetPause-7.1.0-release.apk > dist/release-badging.txt
+          "$BT/aapt2" dump badging dist/NetPause-7.20-release.apk > dist/release-badging.txt
           grep -q "name='ru.netpause.app'" dist/release-badging.txt
-          grep -q "versionCode='44'" dist/release-badging.txt
-          grep -q "versionName='7.1.0'" dist/release-badging.txt
-          "$BT/apksigner" verify --verbose --print-certs dist/NetPause-7.1.0-release.apk > dist/release-signing.txt
-          sha256sum dist/NetPause-7.1.0-release.apk > dist/release-sha256.txt
+          grep -q "versionCode='45'" dist/release-badging.txt
+          grep -q "versionName='7.20'" dist/release-badging.txt
+          "$BT/apksigner" verify --verbose --print-certs dist/NetPause-7.20-release.apk > dist/release-signing.txt
+          sha256sum dist/NetPause-7.20-release.apk > dist/release-sha256.txt
 
       - name: Verify and package signed Android App Bundle
         if: steps.signing.outputs.persistent == 'true'
@@ -287,12 +296,12 @@ jobs:
           AAB_SRC=$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)
           test -n "$AAB_SRC"
           mkdir -p dist
-          cp "$AAB_SRC" dist/NetPause-7.1.0-release.aab
-          unzip -t dist/NetPause-7.1.0-release.aab >/dev/null
-          unzip -Z1 dist/NetPause-7.1.0-release.aab | grep -q 'base/manifest/AndroidManifest.xml'
-          jarsigner -verify dist/NetPause-7.1.0-release.aab >/dev/null
-          keytool -printcert -jarfile dist/NetPause-7.1.0-release.aab > dist/aab-signing.txt
-          sha256sum dist/NetPause-7.1.0-release.aab > dist/aab-sha256.txt
+          cp "$AAB_SRC" dist/NetPause-7.20-release.aab
+          unzip -t dist/NetPause-7.20-release.aab >/dev/null
+          unzip -Z1 dist/NetPause-7.20-release.aab | grep -q 'base/manifest/AndroidManifest.xml'
+          jarsigner -verify dist/NetPause-7.20-release.aab >/dev/null
+          keytool -printcert -jarfile dist/NetPause-7.20-release.aab > dist/aab-signing.txt
+          sha256sum dist/NetPause-7.20-release.aab > dist/aab-sha256.txt
           APK_CERT=$(awk '/certificate SHA-256 digest:/ {gsub(/:/, "", $NF); print tolower($NF); exit}' dist/release-signing.txt)
           AAB_CERT=$(awk '/SHA256:/ {gsub(/:/, "", $NF); print tolower($NF); exit}' dist/aab-signing.txt)
           test -n "$APK_CERT"
@@ -305,27 +314,27 @@ jobs:
           mkdir -p dist
           APK_SRC=$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)
           test -n "$APK_SRC"
-          cp "$APK_SRC" dist/NetPause-7.1.0-debug.apk
+          cp "$APK_SRC" dist/NetPause-7.20-debug.apk
           BT=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-          "$BT/aapt2" dump badging dist/NetPause-7.1.0-debug.apk > dist/debug-badging.txt
+          "$BT/aapt2" dump badging dist/NetPause-7.20-debug.apk > dist/debug-badging.txt
           grep -q "name='ru.netpause.app'" dist/debug-badging.txt
-          grep -q "versionCode='44'" dist/debug-badging.txt
-          grep -q "versionName='7.1.0'" dist/debug-badging.txt
-          "$BT/apksigner" verify --verbose --print-certs dist/NetPause-7.1.0-debug.apk > dist/debug-signing.txt
-          sha256sum dist/NetPause-7.1.0-debug.apk > dist/debug-sha256.txt
+          grep -q "versionCode='45'" dist/debug-badging.txt
+          grep -q "versionName='7.20'" dist/debug-badging.txt
+          "$BT/apksigner" verify --verbose --print-certs dist/NetPause-7.20-debug.apk > dist/debug-signing.txt
+          sha256sum dist/NetPause-7.20-debug.apk > dist/debug-sha256.txt
 
-      - name: Archive complete NetPause 7.1.0 source
+      - name: Archive complete NetPause 7.20 source
         shell: bash
         run: |
           set -euo pipefail
-          zip -qr dist/NetPause-7.1.0-source.zip . -x '.git/*' '.gradle/*' '*/build/*' 'app/build/*' 'dist/*' '.idea/*' '*.iml' 'local.properties'
+          zip -qr dist/NetPause-7.20-source.zip . -x '.git/*' '.gradle/*' '*/build/*' 'app/build/*' 'dist/*' '.idea/*' '*.iml' 'local.properties'
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NetPause-7.1.0-debug-apk
+          name: NetPause-7.20-debug-apk
           path: |
-            dist/NetPause-7.1.0-debug.apk
+            dist/NetPause-7.20-debug.apk
             dist/debug-badging.txt
             dist/debug-signing.txt
             dist/debug-sha256.txt
@@ -336,9 +345,9 @@ jobs:
         if: steps.signing.outputs.persistent == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: NetPause-7.1.0-release-apk
+          name: NetPause-7.20-release-apk
           path: |
-            dist/NetPause-7.1.0-release.apk
+            dist/NetPause-7.20-release.apk
             dist/release-badging.txt
             dist/release-signing.txt
             dist/release-sha256.txt
@@ -349,9 +358,9 @@ jobs:
         if: steps.signing.outputs.persistent == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: NetPause-7.1.0-release-aab
+          name: NetPause-7.20-release-aab
           path: |
-            dist/NetPause-7.1.0-release.aab
+            dist/NetPause-7.20-release.aab
             dist/aab-signing.txt
             dist/aab-sha256.txt
           if-no-files-found: error
@@ -359,8 +368,8 @@ jobs:
       - name: Upload source artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NetPause-7.1.0-source
-          path: dist/NetPause-7.1.0-source.zip
+          name: NetPause-7.20-source
+          path: dist/NetPause-7.20-source.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -368,7 +377,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: NetPause-7.1.0-reports
+          name: NetPause-7.20-reports
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
